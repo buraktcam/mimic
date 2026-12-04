@@ -1,0 +1,462 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>mimic by buto</title>
+<link rel="icon" type="image/png" href="/static/mimic-icon.png?v=23">
+<link rel="stylesheet" href="/static/settings.css">
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-char" viewBox="0 0 24 24"><circle cx="12" cy="10" r="6.5"/><path d="M5.5 21c1.2-3.2 3.6-4.6 6.5-4.6s5.3 1.4 6.5 4.6"/><circle cx="9.6" cy="10.2" r=".9" class="f"/><circle cx="14.4" cy="10.2" r=".9" class="f"/><path d="M10.6 12.8c.8.6 2 .6 2.8 0"/></symbol>
+  <symbol id="i-gear" viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2.2"/><circle cx="10" cy="17" r="2.2"/></symbol>
+  <symbol id="i-spark" viewBox="0 0 24 24"><path d="M12 3c.6 4.4 1.8 5.6 6.2 6.2-4.4.6-5.6 1.8-6.2 6.2-.6-4.4-1.8-5.6-6.2-6.2C10.2 8.6 11.4 7.4 12 3z"/><path d="M18.5 15.5c.3 1.9.8 2.4 2.7 2.7-1.9.3-2.4.8-2.7 2.7-.3-1.9-.8-2.4-2.7-2.7 1.9-.3 2.4-.8 2.7-2.7z"/></symbol>
+  <symbol id="i-live" viewBox="0 0 24 24"><circle cx="12" cy="12" r="2.4"/><path d="M7.8 7.8a6 6 0 0 0 0 8.4M16.2 7.8a6 6 0 0 1 0 8.4M4.9 4.9a10 10 0 0 0 0 14.2M19.1 4.9a10 10 0 0 1 0 14.2"/></symbol>
+</svg>
+
+<header class="top">
+  <div class="brand">
+    <img src="/static/logo.png" alt="">
+    <div><b class="logo">mimic</b><span class="by">by buto</span></div>
+  </div>
+  <nav class="tabs" role="tablist" aria-label="Bölümler">
+    <button role="tab" data-tab="karakter" id="tb-karakter"><svg><use href="#i-char"/></svg>Karakter</button>
+    <button role="tab" data-tab="hareket" id="tb-hareket"><svg><use href="#i-spark"/></svg>Hareketler</button>
+    <button role="tab" data-tab="yayin" id="tb-yayin"><svg><use href="#i-live"/></svg>Yayın Paneli</button>
+    <button role="tab" data-tab="ayarlar" id="tb-ayarlar"><svg><use href="#i-gear"/></svg>Ayarlar<i class="dot" id="setupDot" hidden></i></button>
+  </nav>
+  <div class="pills">
+    <span class="pill" id="pillObs" title="OBS'teki tarayıcı kaynağı bağlı mı?">OBS bekleniyor</span>
+    <span class="pill" id="pillMic">Mikrofon</span>
+    <span class="pill" id="pillKick">Kick kapalı</span>
+    <button class="pill upd" id="pillUpdate" hidden>Güncelleme var</button>
+    <span class="save idle" id="pillSave" role="status">Kaydedildi</span>
+  </div>
+</header>
+
+<div class="banners">
+  <div class="banner warn" id="kickBanner" role="alert" hidden>
+    <div class="banner-text"><b id="kbTitle"></b><span id="kbText"></span></div>
+    <div class="banner-acts">
+      <button class="ghost sm" id="kbGo">Yayın Paneline git</button>
+      <button class="link" id="kbHide">Gizle</button>
+    </div>
+  </div>
+  <div class="banner info" id="updBanner" hidden>
+    <div class="banner-text"><b id="ubTitle"></b><span id="ubText"></span></div>
+    <div class="banner-acts">
+      <button class="sm" id="ubInstall">Güncelle ve yeniden başlat</button>
+      <button class="link" id="ubHide">Sonra</button>
+    </div>
+  </div>
+</div>
+
+<div class="shell" id="shell" data-tab="karakter">
+<main class="pane">
+
+<!-- ================================================================== KARAKTER -->
+<section class="tab" id="tab-karakter" role="tabpanel" aria-labelledby="tb-karakter">
+  <div class="card" id="charCard">
+    <div class="head">
+      <div><h2>Karakterlerin</h2><p class="lead">Yayında görünecek karakteri seç. Kartın üstüne gelince düzenleyebilir, paylaşabilir ya da silebilirsin.</p></div>
+      <div class="row gap">
+        <button class="ghost" id="btnImportMimic" title="Arkadaşının paylaştığı .mimic dosyasını ekle">.mimic dosyası ekle</button>
+      </div>
+    </div>
+    <input type="file" id="fileMimic" accept=".mimic,.zip" hidden>
+    <div id="chars" class="chars"></div>
+    <div class="row gap tools">
+      <button id="btnFolder" class="link">Karakter klasörünü aç</button>
+      <button id="btnRescan" class="link">Listeyi yenile</button>
+      <button id="btnReload" class="link" title="Karakter dosyalarını elle değiştirdiysen OBS'te yeniden yükler">Görselleri yeniden yükle</button>
+    </div>
+  </div>
+
+  <!-- Yeni karakter -->
+  <div class="card creator" id="wizard" hidden>
+    <div class="head">
+      <div><h2>Yeni karakter</h2>
+        <p class="lead">Her kutu tek bir görsel istiyor. Görseli kutunun üstüne sürükle ya da kutuya tıklayıp dosya seç.</p></div>
+      <button class="ghost" id="wzClose">Kapat</button>
+    </div>
+
+    <div class="wstep" id="wzSlots">
+      <div class="rules">
+        <div class="rules-text">
+          <h3>Bütün görseller için kurallar</h3>
+          <ul>
+            <li><b>Aynı karakter, aynı poz, aynı kadraj.</b> Her görsel düz pozun kopyası olmalı; kutuda ne istendiyse sadece o kısım değişir.</li>
+            <li><b>Aynı boyut.</b> Hepsi aynı piksel ölçüsünde olsun (ör. hepsi 1024 × 1024).</li>
+            <li><b>En az 512 piksel</b>, 1024 ve üstü daha net sonuç verir.</li>
+            <li><b>Şeffaf arka planlı PNG</b> en iyisi. Düz tek renk arka plan da olur, uygulama siler.</li>
+            <li><b>Yazı, çerçeve, gölge, sahne yok.</b> Sadece karakter.</li>
+          </ul>
+        </div>
+        <label class="field namefield">Karakterin adı<input type="text" id="wzName" class="txt" placeholder="ör. Buto" maxlength="40"></label>
+      </div>
+
+      <div id="slotGroups"></div>
+
+      <div class="creator-foot">
+        <div class="progress-chip" id="slotSummary"></div>
+        <label class="sw"><input type="checkbox" id="wzHair" checked><i></i>Saçı ayır ve sallandır</label>
+        <button id="wzGo" disabled>Karakteri oluştur</button>
+      </div>
+      <p class="alt">Elinde dosya adları düzenli bir animasyon paketi mi var? <button class="link" id="wzPackMode">Klasörü toptan yükle</button></p>
+    </div>
+
+    <!-- hazır paket modu -->
+    <div class="wstep" id="wz1" hidden>
+      <div class="drop" id="drop">
+        <b>Animasyon paketi klasörünü buraya bırak</b>
+        <span>ya da</span>
+        <div class="row gap center"><button id="wzPickDir">Klasör seç</button><button class="ghost" id="wzPickFiles">Dosyaları seç</button></div>
+        <input type="file" id="wzDir" webkitdirectory multiple hidden>
+        <input type="file" id="wzFiles" multiple accept="image/*,.txt" hidden>
+        <small>Göz, ağız, mimik ve aksiyon kareleri dosya ve klasör adlarından tanınır.</small>
+      </div>
+      <p class="alt"><button class="link" id="wzSlotMode">Kutularla tek tek eklemeye dön</button></p>
+    </div>
+    <div class="wstep" id="wz2" hidden>
+      <div class="row gap"><label class="field grow">Karakterin adı <input type="text" id="wzName2" class="txt"></label></div>
+      <p class="note" id="wzSummary"></p>
+      <div id="wzItems" class="witems"></div>
+      <div class="row gap end"><button class="ghost" id="wzBack">Geri</button><button id="wzGo2">Karakteri oluştur</button></div>
+    </div>
+
+    <div class="wstep" id="wz3" hidden>
+      <div class="bake">
+        <img id="wzBakeImg" alt="">
+        <div class="grow">
+          <h3 id="wzStatus">Hazırlanıyor…</h3>
+          <div class="bar"><div id="wzBar"></div></div>
+          <p class="note">Görseller hizalanıyor ve parçalara ayrılıyor. İlk seferde işleme motoru da yüklenir, birkaç saniye sürebilir. Pencereyi kapatma.</p>
+        </div>
+      </div>
+    </div>
+    <div class="wstep" id="wz4" hidden>
+      <div class="result">
+        <img id="wzThumb" alt="">
+        <div><h3 id="wzDoneTitle">Karakter hazır</h3><ul id="wzReport" class="report"></ul></div>
+      </div>
+      <div class="row gap end"><button class="ghost" id="wzAnother">Başka karakter ekle</button><button id="wzUse">Bu karakteri kullan</button></div>
+    </div>
+  </div>
+</section>
+
+<!-- ================================================================== AYARLAR -->
+<section class="tab" id="tab-ayarlar" role="tabpanel" aria-labelledby="tb-ayarlar" hidden>
+  <div class="card setup" id="setup">
+    <div class="head">
+      <div><h2>Kuruluma devam</h2><p class="lead">Üç adımın hepsi tamamlanınca bu kutu kendiliğinden kaybolur.</p></div>
+      <button class="link" id="setupHide">Gizle</button>
+    </div>
+    <ol class="checklist">
+      <li id="ckMic"><span class="tick"></span><div><b>Mikrofon sesini alıyor</b><small>Aşağıdaki göstergede konuşunca çubuk doluyor mu? Değilse mikrofonu seç ve “Otomatik ayarla”ya bas.</small></div></li>
+      <li id="ckObs"><span class="tick"></span><div><b>OBS'e eklendi</b><small>Aşağıdaki OBS kurulumundaki adresi bir Tarayıcı kaynağına yapıştır. Bağlanınca burası işaretlenir.</small></div></li>
+      <li id="ckKick"><span class="tick"></span><div><b>Kick kanalı bağlandı <em>isteğe bağlı</em></b><small>Takip, abonelik ve sohbet komutlarına tepki için <a href="#yayin" data-go="yayin">Yayın Paneli</a>'nden kanalını yaz.</small></div></li>
+    </ol>
+  </div>
+
+  <div class="cols2">
+    <div class="card">
+      <h2>Mikrofon</h2>
+      <div class="seg" id="segSource">
+        <button data-v="overlay">OBS içinde dinle<em>önerilen</em></button>
+        <button data-v="tab">Bu pencereden dinle<em>yedek yol</em></button>
+      </div>
+      <p class="note" id="sourceNote"></p>
+      <label class="field">Hangi mikrofon
+        <select id="selDevice"><option value="">Varsayılan mikrofon</option></select>
+      </label>
+      <div class="meter-wrap">
+        <div class="meter" id="meter">
+          <div class="fill" id="meterFill"></div>
+          <div class="mark thr" id="markThr"><span>eşik</span></div>
+          <div class="mark full" id="markFull"><span>tam</span></div>
+        </div>
+        <div class="meter-info">
+          <span id="dbText">— dB</span>
+          <span class="mouths" id="mouthDots" title="Ağız açıklığı"></span>
+          <span class="talk" id="talkText">Sessiz</span>
+        </div>
+      </div>
+      <div class="calib"><button id="btnCalib">Otomatik ayarla</button><span class="note" id="calibNote">3 saniye sus, sonra 5 saniye normal sesinle konuş.</span></div>
+      <label class="field">Konuşma eşiği <output id="oThr"></output>
+        <input type="range" id="rThr" min="-70" max="-10" step="1">
+        <small>Bunun altındaki sesler yok sayılır. Sustuğunda gösterge bu çizginin altında kalmalı.</small>
+      </label>
+      <label class="field">Ağzın tam açıldığı seviye <output id="oFull"></output>
+        <input type="range" id="rFull" min="-60" max="0" step="1">
+        <small>Normal konuşurken ara sıra bu çizgiye değmeli. Sola çekersen ağız daha kolay açılır.</small>
+      </label>
+    </div>
+
+    <div class="stack">
+      <div class="card">
+        <h2>OBS kurulumu</h2>
+        <ol class="steps">
+          <li>OBS kısayoluna sağ tıkla, <b>Özellikler</b>'i aç. <b>Hedef</b> satırının sonuna bir boşluk bırakıp şunu ekle, sonra OBS'i bu kısayoldan aç:
+            <div class="copy"><code id="flags">--enable-media-stream --use-fake-ui-for-media-stream</code><button class="ghost sm" data-copy="flags">Kopyala</button></div></li>
+          <li>Sahnene bir <b>Tarayıcı</b> kaynağı ekle ve adresine bunu yaz:
+            <div class="copy"><code id="url">http://localhost:7799/overlay</code><button class="ghost sm" data-copy="url">Kopyala</button></div></li>
+          <li>Genişlik ve yükseklik <b>800 × 800</b> olsun. Fırlatma ve yana taşan efektler için <b>1400 × 800</b> daha rahat. <b>Özel kare hızı</b>: 30.</li>
+          <li>Konuştuğunda üstte <b>OBS bağlı</b> yazar ve karakterin ağzı oynar.</li>
+        </ol>
+        <p class="note">OBS mikrofona erişemezse Mikrofon bölümünde <b>Bu pencereden dinle</b>'yi seç. O zaman yayın boyunca bu pencere açık kalmalı.</p>
+      </div>
+
+      <div class="card">
+        <h2>Yayındaki görünüm</h2>
+        <label class="field">Karakterin yatay konumu
+          <div class="seg small" id="segAlign">
+            <button data-v="left">Solda</button><button data-v="center">Ortada</button><button data-v="right">Sağda</button>
+          </div>
+          <small>Yana taşan efektler için OBS kaynağını genişletip karakteri bir kenara alabilirsin.</small></label>
+        <div class="toggle-row"><label class="sw"><input type="checkbox" id="tMirror"><i></i>Karakteri aynala</label></div>
+        <div class="toggle-row"><label class="sw"><input type="checkbox" id="tBrand"><i></i>Köşede “by buto” imzası</label></div>
+      </div>
+
+      <div class="card">
+        <h2>Performans</h2>
+        <div class="seg small" id="segFps">
+          <button data-v="30">30 FPS<em>önerilen</em></button>
+          <button data-v="60">60 FPS</button>
+        </div>
+        <p class="note" id="perfText">OBS kaynağı bağlanınca ölçümler burada görünür.</p>
+        <p class="note">OBS'teki kaynağın kare hızını da aynı değere getir. Karakterde hiçbir şey değişmezken çizim yapılmaz.</p>
+      </div>
+
+      <div class="card" id="updCard">
+        <h2>Güncellemeler</h2>
+        <p class="upd-state" id="updState">Denetleniyor…</p>
+        <div class="bar thin" id="updBar" hidden><div id="updBarFill"></div></div>
+        <p class="note" id="updNotes" hidden></p>
+        <div class="row gap" style="margin-top:12px">
+          <button class="ghost" id="updCheck">Şimdi denetle</button>
+          <button id="updInstall" hidden>Güncelle ve yeniden başlat</button>
+        </div>
+        <div class="toggle-row"><label class="sw"><input type="checkbox" id="tUpdAuto"><i></i>Yeni sürümleri kendiliğinden denetle</label></div>
+        <p class="note">Güncelleme ayarlarını, karakterlerini ve fırlatma nesnelerini silmez. Yayın sırasında güncellemen önerilmez, program birkaç saniye kapanıp açılır.</p>
+      </div>
+
+      <div class="card quiet">
+        <h2>Sıfırla</h2>
+        <p class="note">Bütün ayarları ilk hâline döndürür. Karakterlerin, Kick kanalın ve fırlatma nesnelerin silinmez.</p>
+        <div class="row between"><small class="note" id="verNote" style="margin:0"></small><button id="btnReset" class="ghost danger">Ayarları sıfırla</button></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================================================================== HAREKETLER -->
+<section class="tab" id="tab-hareket" role="tabpanel" aria-labelledby="tb-hareket" hidden>
+  <div class="card">
+    <div class="head"><div><h2>Dene</h2><p class="lead">Tıkla, karakter hemen oynasın. Klavye simgesi kısayol atar, zincir simgesi Stream Deck adresini kopyalar.</p></div></div>
+    <div id="trigExpr" class="trig"></div>
+    <label class="field narrow" id="exprDurField">Mimik ne kadar sürsün <output id="oExprDur"></output>
+      <input type="range" id="rExprDur" min="1" max="10" step="0.5"></label>
+    <div id="trigAct" class="trig"></div>
+    <div class="trig" id="trigMotion"></div>
+  </div>
+
+  <div class="cols2">
+    <div class="stack">
+      <div class="card">
+        <h2>Yüz</h2>
+      <label class="field" style="margin-top:0">Geçiş yumuşaklığı <output id="oSmooth"></output>
+        <input type="range" id="rSmooth" min="0" max="1" step="0.05">
+        <small>Ağız şekilleri ve mimikler arasında kayarak geçiş. En sola alırsan anında değişir.</small></label>
+        <div class="toggle-row"><label class="sw"><input type="checkbox" id="tBlink"><i></i>Göz kırpma</label></div>
+        <div class="sub" data-for="tBlink">
+          <label class="field">Kaç saniyede bir <output id="oBlink"></output>
+            <div class="dual"><input type="range" id="rBlinkMin" min="1" max="10" step="0.5" aria-label="en kısa"><input type="range" id="rBlinkMax" min="2" max="15" step="0.5" aria-label="en uzun"></div>
+          </label>
+          <label class="field">Arka arkaya iki kez kırpma <output id="oDouble"></output>
+            <input type="range" id="rDouble" min="0" max="0.6" step="0.05"></label>
+          <label class="field" id="winkField">Tek göz kırpma <output id="oWink"></output>
+            <input type="range" id="rWink" min="0" max="0.5" step="0.05"></label>
+        </div>
+        <div class="toggle-row" id="gazeRow"><label class="sw"><input type="checkbox" id="tGaze"><i></i>Göz bebekleri etrafa baksın <em id="gazeNote"></em></label></div>
+        <div class="sub" data-for="tGaze">
+          <label class="field">Ne sıklıkla <output id="oGaze"></output>
+            <input type="range" id="rGaze" min="0.05" max="1" step="0.05"></label>
+        </div>
+        <div id="browBlock">
+          <div class="toggle-row"><label class="sw"><input type="checkbox" id="tEmph"><i></i>Vurgulu konuşunca kaş kalksın</label></div>
+          <div class="sub" data-for="tEmph">
+            <label class="field">Hassasiyet <output id="oEmph"></output>
+              <input type="range" id="rEmph" min="0" max="1" step="0.05"></label>
+          </div>
+          <div class="toggle-row"><label class="sw"><input type="checkbox" id="tBrowRand"><i></i>Ara sıra kendiliğinden kaş oynasın</label></div>
+          <label class="field">Kaş hareketinin gücü <output id="oBrowS"></output>
+            <input type="range" id="rBrowS" min="0.3" max="1.5" step="0.05"></label>
+        </div>
+        <div class="toggle-row" id="visRow"><label class="sw"><input type="checkbox" id="tVis"><i></i>Ağız sesli harfe göre şekil alsın <em id="visNote"></em></label></div>
+      </div>
+
+      <div class="card">
+        <h2>Gövde</h2>
+        <div class="toggle-row" id="hairRow"><label class="sw"><input type="checkbox" id="tHair"><i></i>Saç sallansın</label></div>
+        <div class="sub" data-for="tHair">
+          <label class="field">Ne kadar <output id="oHair"></output>
+            <input type="range" id="rHair" min="0.1" max="1.5" step="0.05"></label>
+        </div>
+        <div class="toggle-row"><label class="sw"><input type="checkbox" id="tLocked"><i></i>Gövde tamamen sabit dursun <em>sadece yüz oynar</em></label></div>
+        <div id="bodyOpts">
+          <div class="toggle-row"><label class="sw"><input type="checkbox" id="tBreathe"><i></i>Sessizken nefes alsın</label></div>
+          <div class="sub" data-for="tBreathe">
+            <label class="field">Nefes <output id="oBreathe"></output>
+              <input type="range" id="rBreathe" min="0.1" max="1" step="0.05"></label>
+          </div>
+          <div class="toggle-row"><label class="sw"><input type="checkbox" id="tBounce"><i></i>Konuşurken hafifçe zıplasın</label></div>
+          <div class="sub" data-for="tBounce">
+            <label class="field">Zıplama <output id="oBounce"></output>
+              <input type="range" id="rBounce" min="0.1" max="1" step="0.05"></label>
+          </div>
+        </div>
+      </div>
+
+    </div>
+    <div class="stack">
+      <div class="card">
+        <h2>Kendiliğinden</h2>
+        <div class="toggle-row"><label class="sw"><input type="checkbox" id="tAuto"><i></i>Sesinden mimik yakalasın</label></div>
+        <div class="sub" data-for="tAuto">
+          <div class="arow"><label class="sw small"><input type="checkbox" id="tAutoLaugh"><i></i>Gülünce</label><select id="sAutoLaugh" aria-label="Gülünce hangi mimik"></select></div>
+          <div class="arow"><label class="sw small"><input type="checkbox" id="tAutoShout"><i></i>Bağırınca</label><select id="sAutoShout" aria-label="Bağırınca hangi mimik"></select></div>
+          <div class="arow"><label class="sw small"><input type="checkbox" id="tAutoSilence"><i></i>Uzun süre susunca</label><select id="sAutoSilence" aria-label="Uzun sessizlikte hangi mimik"></select></div>
+          <label class="field">Ne kadar susunca <output id="oSilence"></output>
+            <input type="range" id="rSilence" min="20" max="300" step="5"></label>
+        </div>
+        <div class="toggle-row"><label class="sw"><input type="checkbox" id="tIdle"><i></i>Boşta kalınca kendi kendine hareket etsin</label></div>
+        <div class="sub" data-for="tIdle">
+          <label class="field">Kaç saniye sessizlikten sonra <output id="oIdleAfter"></output>
+            <input type="range" id="rIdleAfter" min="10" max="180" step="5"></label>
+          <label class="field">Ne sıklıkla <output id="oIdleEvery"></output>
+            <div class="dual"><input type="range" id="rIdleMin" min="10" max="180" step="5" aria-label="en kısa"><input type="range" id="rIdleMax" min="20" max="300" step="5" aria-label="en uzun"></div></label>
+          <div id="idleActs" class="checks"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="head"><div><h2>Kısayollar ve Stream Deck</h2><p class="lead">Kısayollar OBS açıkken, oyun içindeyken bile çalışır.</p></div>
+      <button class="ghost" id="hkAdd">Kısayol ekle</button></div>
+    <div id="hkList" class="hklist"></div>
+    <p class="note" id="hkStatus"></p>
+    <details class="advbox"><summary>Stream Deck'e nasıl bağlanır?</summary>
+      <ol class="steps">
+        <li>Stream Deck'te bir tuşa <b>Sistem › Web sitesi</b> eylemini sürükle.</li>
+        <li>Yukarıdaki düğmelerin yanındaki zincir simgesiyle kopyaladığın adresi <b>URL</b> alanına yapıştır.</li>
+        <li><b>Arka planda GET isteği</b> kutusunu işaretle.</li>
+      </ol>
+      <p class="note">Seçili karaktere geçiş adresi: <code id="sdChar"></code></p>
+    </details>
+  </div>
+</section>
+
+<!-- ================================================================== YAYIN PANELİ -->
+<section class="tab" id="tab-yayin" role="tabpanel" aria-labelledby="tb-yayin" hidden>
+  <div class="cols-live">
+    <div class="card" id="kickCard">
+      <div class="head"><div><h2>Kick kanalın</h2><p class="lead">Sohbeti dinleyip takip, abonelik ve komutlara tepki verir.</p></div>
+        <label class="sw"><input type="checkbox" id="kEnabled"><i></i>Bağlı kal</label></div>
+      <label class="field">Kanal adı
+        <div class="row gap"><input type="text" id="kChannel" placeholder="ör. kanaladi" class="txt grow"><button id="kFind">Bağlan</button></div>
+      </label>
+      <p class="kstatus" id="kStatus">Kapalı</p>
+      <p class="note" id="kIds"></p>
+      <div id="kManual" class="manual" hidden>
+        <p class="note">Kick, numarayı otomatik almamıza izin vermedi. Bir kerelik elle yapalım:</p>
+        <ol class="steps">
+          <li>Bu adresi tarayıcında aç: <a id="kApiLink" target="_blank" rel="noopener"></a></li>
+          <li>Açılan sayfada <b>Ctrl+A</b>, sonra <b>Ctrl+C</b> ile bütün yazıyı kopyala.</li>
+          <li>Aşağıya yapıştır ve <b>Numarayı bul</b>'a bas.</li>
+        </ol>
+        <textarea id="kRaw" rows="3" class="txt" placeholder="Kopyaladığın yazıyı buraya yapıştır"></textarea>
+        <div class="row gap"><button id="kParse">Numarayı bul</button></div>
+      </div>
+      <details class="advbox"><summary>Gelişmiş</summary>
+        <label class="field">Takip mesajını yazan bot <input type="text" id="kBot" class="txt"></label>
+        <label class="field">Takip mesajında geçen kelimeler<small>Botun mesajında bunlardan biri geçerse takip sayılır. Kelimeleri | ile ayır.</small>
+          <input type="text" id="kPattern" class="txt"></label>
+        <label class="field">Birleştirme süresi <output id="oMerge"></output>
+          <input type="range" id="kMerge" min="1" max="15" step="0.5">
+          <small>Aynı türden olay bu süre içinde tekrar gelirse tepki tekrarlanmaz, mimik uzar, yağmur azalır.</small></label>
+      </details>
+    </div>
+
+    <div class="card logcard">
+      <div class="head"><div><h2>Son olaylar</h2><p class="lead">Kick'ten gelen her şey ve karakterin verdiği tepki.</p></div></div>
+      <div id="kLog" class="klog"><p class="empty">Henüz olay yok. Kanalına bağlanınca burada akmaya başlar.</p></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="head"><div><h2>Olaylara tepkiler</h2><p class="lead">Boş bırakılan satırlar tepki vermez. <b>Dene</b> gerçek bir olay gibi çalıştırır.</p></div></div>
+    <div id="kEvents" class="rtable"></div>
+  </div>
+
+  <div class="card">
+    <div class="head"><div><h2>Sohbet komutları</h2><p class="lead">Sohbette herkes yazabilir. Bekleme süreleri senin için geçerli değil.</p></div>
+      <button class="ghost" id="kAddCmd">Komut ekle</button></div>
+    <div id="kCmds" class="rtable"></div>
+    <div class="row gap cds">
+      <label class="inl">Komut başına bekleme <input type="number" id="kCdG" min="0" max="3600" class="num"> sn</label>
+      <label class="inl">Kişi başına bekleme <input type="number" id="kCdU" min="0" max="3600" class="num"> sn</label>
+    </div>
+  </div>
+
+  <div class="card" id="throwCard">
+    <div class="head"><div><h2>Fırlatma</h2><p class="lead">İzleyiciler sohbete <code id="thCmdShow">!fırlat domates</code> yazınca nesne karaktere uçar. Karakter çarptığı yöne sarsılır ve nesnenin mimiğini yapar.</p></div>
+      <label class="sw"><input type="checkbox" id="thEnabled"><i></i>Açık</label></div>
+    <div class="th-settings">
+      <label class="field">Komut <input type="text" id="thCmd" class="txt" maxlength="24"></label>
+      <label class="field">Genel bekleme <span class="inl"><input type="number" id="thCdG" min="0" max="600" class="num"> sn</span></label>
+      <label class="field">Kişi başına bekleme <span class="inl"><input type="number" id="thCdU" min="0" max="3600" class="num"> sn</span></label>
+      <label class="field">Nesne boyutu <output id="oThSize"></output><input type="range" id="thSize" min="0.5" max="2" step="0.1"></label>
+      <label class="sw field-sw"><input type="checkbox" id="thShake"><i></i>Çarpınca sarsılsın</label>
+    </div>
+    <div id="thItems" class="th-items"></div>
+    <div class="row gap">
+      <button class="ghost" id="thAddEmoji">Emoji ile nesne ekle</button>
+      <button class="ghost" id="thAddImage">Kendi görselini ekle</button>
+      <input type="file" id="thFile" accept="image/png,image/webp,image/gif,image/jpeg" hidden>
+      <span class="grow"></span>
+      <button class="ghost" id="thRain">Yağmuru dene</button>
+    </div>
+    <p class="note">İzleyici nesne adı yazmazsa rastgele biri gelir. Görsel için kare, şeffaf arka planlı, 256 px civarı bir PNG en iyisi.</p>
+  </div>
+</section>
+</main>
+
+<!-- Önizleme: sadece Karakter ve Hareketler sekmesinde görünür -->
+<aside class="side" id="side">
+  <div class="stage">
+    <div class="stage-top"><b>Önizleme</b><label class="sw small"><input type="checkbox" id="tPreview"><i></i>Açık</label></div>
+    <div class="preview" id="previewBox"><iframe id="preview" title="Karakter önizlemesi"></iframe></div>
+    <div class="stage-meter"><div class="mini"><div id="miniFill"></div></div><span id="miniTalk">Sessiz</span></div>
+    <p class="note" id="previewNote"></p>
+  </div>
+</aside>
+</div>
+
+<div class="modal" id="modal" hidden><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+  <h3 id="modalTitle"></h3><div id="modalBody"></div>
+  <div class="row gap end"><button class="ghost" id="modalCancel">Vazgeç</button></div>
+</div></div>
+<div class="dropveil" id="dropveil"><div>Bırak: karakter paketi ya da .mimic dosyası</div></div>
+<div class="toast" id="toast" role="status"></div>
+
+<script src="/static/engine.js"></script>
+<script src="/static/classify.js"></script>
+<script src="/static/settings.js"></script>
+<script src="/static/kick.js"></script>
+<script src="/static/throwui.js"></script>
+<script src="/static/updates.js"></script>
+<script src="/static/wizard.js"></script>
+</body>
+</html>

@@ -1,0 +1,193 @@
+YENİ KARAKTER EKLEMEK (mimic by buto)
+=====================================
+
+EN KOLAY YOL: Panel → Karakter → "Yeni karakter oluştur".
+Her kutuya bir görsel koy: önce Düz poz, sonra Gözler kapalı ve Ağız açık.
+Diğer kutular isteğe bağlı. Her kutuda ne istendiği, kuralları ve bir
+örnek görsel yazar; koyduğun görsel anında kontrol edilir.
+"Karakteri oluştur" → uygulama görselleri hizalar, yüz parçalarını ve saç
+katmanını çıkarır, character.json'u yazar.
+
+HAZIR PAKET: Dosya adları düzenli bir paketin varsa kutuların altındaki
+"Klasörü toptan yükle" ile klasörü bırak. Bu yöntemde roller adlardan
+tanınır:
+
+Sihirbazın tanıdığı adlar (Türkçe/İngilizce, büyük-küçük harf fark etmez):
+  Temel kare : dinlenme, temel, rest, idle, neutral
+  Gözler     : yari_kapali/half · kisiliyor/squint · kapali/closed · tek_goz/wink
+               (göz/eye klasöründe)
+  Ağız       : A, E, I/Ii, O/Oe, U/Ue, M_B_P, F_V, L  (konusma/agiz/mouth klasöründe)
+  Mimikler   : kizgin, uzgun, neseli, saskin, utangac, supheci, sikkin, endiseli
+               (ya da mimik/ifade klasöründeki her dosya)
+  Aksiyonlar : başka bir klasördeki numaralı kareler (01_, 02_ …) bir aksiyon
+               olur; paketteki kılavuz .txt dosyasında "235 ms  klasör/kare.png"
+               satırları varsa süreler oradan alınır.
+  2×2 sayfa  : tarif_gozler, tarif_agiz1, tarif_agiz2, tarif_mimik1,
+               tarif_mimik2, tarif_el (dört kareli sayfalar otomatik bölünür)
+  "konusurken" klasörü atlanır: konuşurken göz kırpma otomatik birleştirilir.
+
+Sonuçtan memnun değilsen karakteri sil (characters\.cop'a taşınır), listede
+rolleri düzeltip yeniden oluştur. Aşağısı elle düzenlemek isteyenler içindir.
+
+
+Her karakter characters klasörü içinde kendi klasöründe durur:
+
+    characters\
+      ornek_karakter\     ← panelden oluşturduğun bir karakter (örnek olarak incele)
+      yeni_karakterim\    ← senin ekleyeceğin
+        character.json
+        ... PNG dosyaları ...
+
+Klasörü ekledikten sonra panelde "Listeyi yenile"ye bas; karakter
+listede görünür, tıklayınca OBS'te anında değişir.
+
+İki format var. Hangisi işine geliyorsa onu kullan.
+
+
+A) KATMANLI FORMAT (önerilen – en hafif ve en esnek)
+----------------------------------------------------
+Her parça ayrı, ŞEFFAF ARKA PLANLI ve AYNI BOYUTTA bir PNG'dir (ör. hepsi
+1254×1254). Photoshop/Krita'da katmanları "tuval boyutunda" dışa aktarman
+yeterli; boş kenarları program otomatik kırpar.
+
+  body.png        Gövde: ağız ve kaşlar SİLİNMİŞ hâli (gözler açık hâliyle
+                  gövdede kalabilir)
+  eyes_half.png   Göz yarı kapalı hâli (sadece göz bölgesi, gerisi şeffaf)
+  eyes_closed.png Göz kapalı hâli
+  brow_left.png   Sol kaş (tek başına)
+  brow_right.png  Sağ kaş
+  mouth_0.png     Kapalı ağız (sessizken)
+  mouth_1.png     Az açık
+  mouth_2.png     Orta
+  mouth_3.png     Geniş
+  thumb.png       Listede görünen küçük resim (isteğe bağlı)
+
+character.json:
+
+{
+  "name": "Yeni Karakterim",
+  "format": "layers",
+  "thumbnail": "thumb.png",
+  "layers": [
+    { "type": "image", "file": "body.png" },
+    { "type": "eyes",  "half": "eyes_half.png", "closed": "eyes_closed.png" },
+    { "type": "brow",  "file": "brow_left.png",  "raise": 10, "tilt": -2.5 },
+    { "type": "brow",  "file": "brow_right.png", "raise": 10, "tilt": 2.5 },
+    { "type": "mouth", "levels": [
+        ["mouth_0.png"],
+        ["mouth_1.png"],
+        ["mouth_2.png"],
+        ["mouth_3.png", "mouth_o.png"]
+    ] }
+  ]
+}
+
+Açıklamalar
+  - Katmanlar listedeki sırayla üst üste çizilir (ilk yazılan en altta).
+  - "levels": ağız seviyeleri, sessizden en açığa. İstediğin kadar seviye
+    koyabilirsin (en az 2). Bir seviyede birden fazla görsel yazarsan o
+    seviyeye her girişte rastgele biri seçilir (ör. "a" ve "o" ağzı).
+  - "raise": kaş kalkınca kaç piksel yukarı çıkacağı (görselin kendi
+    boyutunda). "tilt": kalkarken kaç derece döneceği; iki kaşa ters işaret ver.
+  - Kaşları hareket ettirmek yerine ayrı çizdiysen:
+      { "type": "brows", "normal": "kas_normal.png", "up": "kas_kalkik.png" }
+  - Göz katmanı yoksa göz kırpma yapılmaz; kaş yoksa kaş oynamaz. Ağız tek
+    şart değil ama yoksa karakter konuşmaz :)
+  - "half" yoksa göz kırpmada sadece "closed" kullanılır.
+
+
+GELİŞMİŞ ÖZELLİKLER (katmanlı format) – panelden oluşturulan her karakter bu biçimdedir
+---------------------------------------------------------------
+Göz durumları istediğin kadar olabilir:
+  { "type": "eyes", "states": { "half": "...", "squint": "...",
+                                "closed": "...", "wink": "..." } }
+
+Göz kırpma sırası ve tek göz kırpma (ms):
+  "blink": {
+    "sequence": [["half",70],["squint",60],["closed",80],["squint",60],["half",70]],
+    "wink": { "state": "wink", "hold": 320 }
+  }
+
+Sesli harfe göre ağız (ayarlardan açılıp kapanır):
+  { "type": "mouth",
+    "levels":  [ [], ["mouth_I.png"], ["mouth_E.png"], ["mouth_A.png"] ],
+    "visemes": { "A": "...", "E": "...", "I": "...", "O": "...", "U": "...",
+                 "MBP": "...", "FV": "...", "L": "..." } }
+  "levels" sesli harf modu kapalıyken kullanılır. Hepsini çizmek zorunda
+  değilsin; eksik olan için en yakın şekil seçilir.
+
+Mimikler (Tepkiler panelinde düğme olarak çıkar):
+  "expressions": {
+    "kizgin": { "name": "Kızgın", "face": "expr_kizgin.png",
+                "mouth": "expr_kizgin_mouth.png" } }
+  "face" göz/kaş/yanak yaması, "mouth" sessizkenki ağız. Mimik sürerken
+  konuşursan ağız konuşma şekillerine geçer, yüz ifadesi kalır.
+
+Saç sallanması:
+  { "type": "hair", "file": "hair.png", "dir": "down", "rootY": 430, "amount": 12 }
+  hair.png gövdedeki saçın aynısıdır (sadece saç, gerisi şeffaf). "dir": "down"
+  uzun/sarkan saç (aşağı doğru daha çok sallanır), "up" kafa üstü saç.
+  "rootY" saçın oynamayan kök çizgisi (piksel), "amount" en uçtaki salınım.
+  Gövdeden hemen sonra yaz.
+
+Göz bebeği hareketi:
+  { "type": "gaze", "range": [11, 5],
+    "eyes": [ { "socket": "gaze_socket_L.png", "iris": "gaze_iris_L.png" },
+              { "socket": "gaze_socket_R.png", "iris": "gaze_iris_R.png" } ] }
+  socket: gözün içi (göz akı, iris silinmiş), iris: sadece iris. İris göz
+  akının dışına taşmaz. "range" yatay/dikey en fazla kayma (piksel).
+  Gövdeden hemen sonra, göz katmanından önce yaz.
+
+Aksiyonlar (gövdeyi değiştiren kare dizileri):
+  "actions": {
+    "el_indir": { "name": "El indir / kaldır", "mode": "toggle",
+                  "crossfade": 90,
+                  "frames": [["hand_1.png",160],["hand_2.png",190],
+                             ["hand_3.png",170],["hand_4.png",0]] } }
+  "toggle": ilk tıklamada iner ve kalır, ikinci tıklamada geri kalkar.
+  "play": bir kez oynar ve normal duruşa döner (ör. Buto'nun alevli geğirmesi).
+  "idle": false yazarsan "boştayken kendiliğinden aksiyon" bu aksiyonu seçmez.
+  "face": false yazarsan aksiyon sırasında göz/ağız katmanları çizilmez.
+
+Kadraj (geniş tuvalli karakterler için):
+  "view": [x, y, genişlik, yükseklik]
+  Karakterin tuvaldeki alanı. Ekrana bu alan sığdırılır; alev gibi efektler
+  kadrajın dışına taşabilir.
+  "once": oynar, "hold" ms bekler, geri döner. Kareler tam gövde görselidir.
+
+
+B) TAM KARE FORMATI (hazırlaması en kolay)
+------------------------------------------
+Her durum için karakterin tamamını içeren ayrı görseller. Tüm kareler aynı
+boyutta olmalı.
+
+{
+  "name": "Basit Karakter",
+  "format": "frames",
+  "thumbnail": "sessiz.png",
+  "frames": [
+    { "file": "sessiz.png",      "mouth": 0 },
+    { "file": "konusma1.png",    "mouth": 1 },
+    { "file": "konusma2.png",    "mouth": 2 },
+    { "file": "sessiz_kirp.png", "mouth": 0, "eyes": "closed" },
+    { "file": "konusma2_kas.png","mouth": 2, "brows": "up" }
+  ]
+}
+
+  - "mouth": ağız seviyesi (0 = sessiz). En az 0 ve 1 olmalı.
+  - "eyes": "open" (varsayılan), "half" veya "closed".
+  - "brows": "normal" (varsayılan) veya "up".
+  - Her kombinasyonu çizmen gerekmez. Program en yakın kareyi seçer:
+    önce ağız seviyesi tutar, sonra göz, sonra kaş. Ör. sadece "sessiz_kirp"
+    varsa karakter yalnızca sessizken göz kırpar.
+  - Aynı (mouth/eyes/brows) için birden fazla kare yazarsan aralarından
+    rastgele seçilir.
+
+
+İPUÇLARI
+--------
+- Dosya adlarında Türkçe karakter ve boşluk kullanabilirsin ama en sorunsuzu
+  küçük harf + alt çizgi.
+- character.json'da virgül/parantez hatası olursa karakter listede kırmızı
+  hata mesajıyla görünür.
+- Görseli değiştirince panelde "Görselleri yeniden yükle".

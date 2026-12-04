@@ -1,0 +1,215 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<title>mimic overlay</title>
+<link rel="icon" type="image/png" href="/static/mimic-icon.png?v=23">
+<style>
+  html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: transparent; }
+  canvas { display: block; width: 100vw; height: 100vh; }
+  #fx { position: fixed; inset: 0; pointer-events: none; }
+  #hint { position: fixed; left: 50%; bottom: 12px; transform: translateX(-50%); font: 600 13px system-ui, sans-serif;
+          color: #fff; background: rgba(20,20,28,.85); padding: 8px 12px; border-radius: 8px; display: none; cursor: pointer; }
+  #brand { position: fixed; right: 10px; bottom: 8px; font: 700 13px/1 system-ui, sans-serif; letter-spacing: .5px;
+           color: rgba(255,255,255,.85); text-shadow: 0 1px 3px rgba(0,0,0,.6); display: none; pointer-events: none; }
+  #err { position: fixed; inset: 0; display: none; align-items: center; justify-content: center; text-align: center;
+         font: 13px system-ui, sans-serif; color: #b42318; padding: 16px; }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<canvas id="fx"></canvas>
+<div id="hint">Mikrofonu başlatmak için tıkla</div>
+<div id="err"></div>
+<div id="brand">by buto</div>
+<script src="/static/engine.js"></script>
+<script>
+(function () {
+  'use strict';
+  const { DEFAULTS, merge, Character, Mic, Animator, Renderer, Throws } = window.Chibi;
+  const params = new URLSearchParams(location.search);
+  const PREVIEW = params.has('preview');
+  const IN_OBS = !!window.obsstudio;
+
+  const canvas = document.getElementById('c');
+  const hint = document.getElementById('hint');
+  const errEl = document.getElementById('err');
+  const brandEl = document.getElementById('brand');
+  const renderer = new Renderer(canvas);
+  const anim = new Animator();
+  const mic = new Mic();
+  const fx = new Throws(document.getElementById('fx'));
+  fx.onHit = (it, dir) => {
+    const now = performance.now();
+    anim.hit(dir, now, 1);
+    if (it.expr) anim.trigger('expression', it.expr, { duration: 1.8 }, now);
+  };
+  fx.resize();
+
+  let S = merge(DEFAULTS, {});
+  let charId = null, charLoading = null, charError = '';
+  let micKey = null, micState = 'off', micMsg = '';
+  let ext = { db: -100, sp: null, t: 0 };       // dışarıdan gelen seviye (yedek mod / önizleme)
+  let monitor = false;                // ayar sayfası açık mı
+  let lastDb = -100, lastSt = null, lastSp = null;
+
+  // ---------------------------------------------------- yardımcılar
+  function post(url, body) {
+    return fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }).catch(() => {});
+  }
+  function report(obj) { if (!PREVIEW) post('/api/report', obj); }
+  function showError(msg) {
+    if (!PREVIEW) return; // yayında hata yazısı göstermeyiz
+    errEl.textContent = msg; errEl.style.display = msg ? 'flex' : 'none';
+  }
+
+  // Seçili karakter yoksa ya da silindiyse ilk karakteri kullan
+  async function firstCharacter(skip) {
+    try { const l = await (await fetch('/api/characters', { cache: 'no-store' })).json(); const c = l.find((x) => !x.error && x.id !== skip); return c ? c.id : ''; }
+    catch (e) { return ''; }
+  }
+  async function loadCharacter(id) {
+    charId = id;
+    const p = (async () => {
+      try {
+        let real = id || await firstCharacter();
+        if (charId !== id) return;
+        if (!real) { renderer.ch = null; renderer.c.getContext('2d').clearRect(0, 0, renderer.c.width, renderer.c.height); charError = ''; showError(''); return; }
+        let ch;
+        try { ch = await Character.load(real); }
+        catch (e) { const alt = await firstCharacter(real); if (!alt) throw e; real = alt; ch = await Character.load(real); }
+        if (charId !== id) return;
+        anim.setCharacter(ch);
+        await renderer.setCharacter(ch);
+        charError = ''; showError('');
+      } catch (e) {
+        charError = String(e.message || e); showError(charError);
+      }
+      sendStatus();
+    })();
+    charLoading = p; await p; if (charLoading === p) charLoading = null;
+  }
+
+  async function ensureMic() {
+    if (PREVIEW) return;
+    const want = S.micSource === 'tab' ? 'tab' : 'overlay|' + (S.deviceId || '') + '|' + (S.deviceLabel || '');
+    if (want === micKey) return;
+    micKey = want;
+    if (S.micSource === 'tab') { mic.stop(); micState = 'tab'; micMsg = ''; sendStatus(); return; }
+    try {
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) throw new Error('Mikrofon API kullanılamıyor');
+      const info = await mic.start(S.deviceId, S.deviceLabel);
+      if (micKey !== want) return;
+      micState = 'ok'; micMsg = info.label || '';
+      reportDevices();
+    } catch (e) {
+      micState = 'error';
+      micMsg = (e && e.name === 'NotAllowedError')
+        ? 'Mikrofon izni yok. OBS\'i --enable-media-stream --use-fake-ui-for-media-stream parametreleriyle başlat ya da yedek modu kullan.'
+        : 'Mikrofon açılamadı: ' + (e && (e.message || e.name) || e);
+      micKey = null; // bir sonraki ayarda tekrar dene
+    }
+    sendStatus();
+  }
+
+  async function reportDevices() {
+    try {
+      const devs = (await navigator.mediaDevices.enumerateDevices()).filter((d) => d.kind === 'audioinput');
+      report({ kind: 'devices', list: devs.map((d) => ({ id: d.deviceId, label: d.label })), current: mic.info });
+    } catch (e) {}
+  }
+  if (!PREVIEW && navigator.mediaDevices) navigator.mediaDevices.addEventListener('devicechange', reportDevices);
+
+  let perf = { frames: 0, draws: 0, ms: 0, t0: performance.now(), fps: 0, avgMs: 0 };
+  function sendStatus() {
+    report({ kind: 'status', mic: micState, micMessage: micMsg, character: charId, characterError: charError,
+             fps: perf.fps, ms: perf.avgMs, inObs: IN_OBS, audio: mic.ctx ? mic.ctx.state : 'none' });
+  }
+
+  function applySettings(raw) {
+    const prev = S;
+    S = merge(DEFAULTS, raw || {});
+    anim.setSettings(S);
+    fx.setSettings(S.throw);
+    renderer.mirror = !!S.mirror; renderer.sig = '';
+    if (renderer.align !== S.align) { renderer.align = S.align; renderer.layout(true); }
+    brandEl.style.display = S.brand && !PREVIEW ? 'block' : 'none';
+    if (S.character !== charId) loadCharacter(S.character);
+    ensureMic();
+    if (prev.fps !== S.fps) perf.t0 = performance.now();
+  }
+
+  // ---------------------------------------------------- sunucu olayları
+  const es = new EventSource('/api/events?role=' + (PREVIEW ? 'preview' : 'overlay'));
+  es.onmessage = (ev) => {
+    let m; try { m = JSON.parse(ev.data); } catch (e) { return; }
+    switch (m.type) {
+      case 'settings': applySettings(m.settings); break;
+      case 'level': ext = { db: +m.level.db, sp: m.level.sp || null, t: performance.now() }; break;
+      case 'trigger':
+        if (!m.trigger) break;
+        if (m.trigger.kind === 'throw') fx.spawn(m.trigger.id, m.trigger.opts, () => renderer.charBox(), performance.now());
+        else anim.trigger(m.trigger.kind, m.trigger.id, m.trigger.opts, performance.now());
+        break;
+      case 'presence': {
+        const was = monitor; monitor = m.settings > 0;
+        if (monitor && !was) { sendStatus(); if (mic.stream) reportDevices(); }
+        break;
+      }
+      case 'reload': loadCharacter(charId || ''); break;
+      case 'chars': if (!renderer.ch || !S.character) loadCharacter(S.character); break;
+    }
+  };
+  // Önizleme: seviyeyi ayar sayfası postMessage ile verir
+  window.addEventListener('message', (e) => {
+    if (e.origin !== location.origin) return;
+    if (e.data && e.data.type === 'level') ext = { db: +e.data.db, sp: e.data.sp || null, t: performance.now() };
+  });
+
+  // ---------------------------------------------------- döngü
+  let last = 0, lastReport = 0;
+  window.addEventListener('resize', () => { renderer.layout(false); fx.resize(); });
+  function frame(now) {
+    requestAnimationFrame(frame);
+    const interval = 1000 / (S.fps >= 60 ? 60 : 30);
+    if (now - last < interval - 2) return;
+    const dt = Math.min((now - last) / 1000, 0.1);
+    last = now;
+    const t0 = performance.now();
+
+    let db, sp = null;
+    const wantSp = S.visemes && S.visemes.enabled && anim.visemeSet && anim.visemeSet.size > 0;
+    if (PREVIEW || S.micSource === 'tab') { const fresh = now - ext.t < 500; db = fresh ? ext.db : -100; sp = fresh ? ext.sp : null; }
+    else { db = mic.db(); if (wantSp && db > S.thresholdDb) sp = mic.bands(); }
+    lastDb = db; lastSp = sp;
+    if (!renderer.ch) return;
+    const st = anim.update(db, now, dt, sp);
+    lastSt = st;
+    const drew = renderer.draw(st);
+    fx.update(now, dt);
+
+    perf.frames++; if (drew) perf.draws++;
+    perf.ms += performance.now() - t0;
+    if (now - perf.t0 >= 1000) {
+      perf.fps = Math.round(perf.frames * 1000 / (now - perf.t0));
+      perf.avgMs = +(perf.ms / Math.max(1, perf.frames)).toFixed(2);
+      perf.drawRatio = perf.draws / Math.max(1, perf.frames);
+      perf.frames = perf.draws = 0; perf.ms = 0; perf.t0 = now;
+      if (monitor) sendStatus();
+      if (!PREVIEW && S.micSource !== 'tab') mic.resume();
+      hint.style.display = (!PREVIEW && !IN_OBS && mic.ctx && mic.ctx.state !== 'running') ? 'block' : 'none';
+    }
+    if (monitor && !PREVIEW && now - lastReport > 50) {
+      lastReport = now;
+      report({ kind: 'level', db: Math.round(db * 10) / 10, sp: lastSp ? lastSp.map((v) => +v.toFixed(3)) : null, mouth: st.mouth, viseme: st.viseme, talking: st.talking, eyes: st.eyes, brow: +st.brow.toFixed(2), expr: st.expr, act: st.act });
+    }
+  }
+  hint.addEventListener('click', () => mic.resume());
+  requestAnimationFrame(frame);
+
+  // Test/teşhis için
+  window.__chibi = { get state() { return lastSt; }, get db() { return lastDb; }, get sp() { return lastSp; }, perf, anim, renderer, fx, get character() { return renderer.ch; } };
+})();
+</script>
+</body>
+</html>

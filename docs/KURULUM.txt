@@ -1,0 +1,136 @@
+MIMIC by buto – KURULUM VE KULLANIM (sürüm 2.5)
+===============================================
+
+Mikrofona tepki veren PNGTuber. Konuşunca ağız sesine göre şekil alır, göz
+kırpar, mimik yapar; Kick olaylarına, sohbet komutlarına, fırlatılan
+nesnelere, klavye kısayollarına ve Stream Deck'e tepki verir.
+
+
+1) ÇALIŞTIR
+-----------
+- mimic.exe'yi istediğin bir klasöre koy (ör. Belgeler\mimic) ve çift tıkla.
+  Panel varsayılan tarayıcında açılır: http://localhost:7799/ayarlar
+- Ayarların ve karakterlerin exe'nin yanındaki klasöre kaydedilir
+  (settings.json ve characters klasörü).
+- Program hazır karakterle gelmez: ilk açılışta Karakter sekmesinde
+  "Yeni karakter oluştur"a bas ya da sana gönderilen .mimic dosyasını
+  panele sürükle.
+- Program saatin yanındaki sistem tepsisinde durur.
+  Sol tık: paneli aç. Sağ tık: OBS adresini kopyala, karakter klasörü,
+  Windows açılışında başlat, Çıkış.
+- Windows "Bilgisayarınız korundu" derse: Ek bilgi → Yine de çalıştır.
+
+
+2) PANEL: 4 SEKME
+-----------------
+Karakter      Karakterlerin. Kartın üstüne gelince Düzenle / Paylaş / Sil.
+              "Yeni karakter oluştur" ile kutu kutu yeni karakter ekle.
+              Sağda canlı önizleme.
+Ayarlar       En üstte kurulum listesi (mikrofon, OBS, Kick; hepsi bitince
+              kaybolur). Mikrofon ve "Otomatik ayarla", OBS kurulumu,
+              yayındaki görünüm (konum, aynalama, "by buto" imzası),
+              performans, ayarları sıfırla.
+Hareketler    Geçiş yumuşaklığı (ağız ve mimik geçişleri), dene düğmeleri (mimik, aksiyon, zıpla), göz kırpma, göz bebeği,
+              kaş, sesli harfe göre ağız, saç, nefes, zıplama, sesten
+              otomatik mimik, boşta kendiliğinden hareket, kısayollar ve
+              Stream Deck. Sağda canlı önizleme.
+Yayın Paneli  Kick kanalı, son olaylar, olaylara tepkiler, sohbet komutları,
+              fırlatma.
+
+
+3) OBS (bir kerelik)
+--------------------
+- OBS kısayoluna sağ tık → Özellikler → Hedef'in sonuna bir boşluk bırakıp:
+    --enable-media-stream --use-fake-ui-for-media-stream
+- OBS'i bu kısayoldan aç. Kaynaklar → + → Tarayıcı:
+    URL: http://localhost:7799/overlay   ·  800 × 800  ·  Özel kare hızı: 30
+- Fırlatma ve yana taşan efektler için 1400 × 800 daha rahat.
+
+
+4) YENİ KARAKTER
+----------------
+Karakter → "Yeni karakter oluştur". Her kutu tek bir görsel ister; kutuda
+ne istendiği, kuralları ve buto'dan bir örnek yazar. Görseli kutuya
+sürükle ya da kutuya tıklayıp seç. Uygulama her görseli hemen kontrol eder
+(arka plan, boyut, düz pozla uyum) ve uyarır.
+
+Zorunlu üç kutu: Düz poz, Gözler kapalı, Ağız açık.
+İsteğe bağlı: daha canlı gözler (yarı kapalı, kısık, tek göz kırpma),
+konuşma ağızları (E, I, O, U, M/B/P, F/V, L), mimikler (8 hazır + kendi
+mimiğin), aksiyonlar (birkaç karelik hareketler, kare süreleriyle).
+
+Bütün görseller için kurallar:
+  - Aynı karakter, aynı poz, aynı kadraj; sadece kutunun istediği değişir.
+  - Hepsi aynı piksel ölçüsünde, en az 512 px (1024+ daha iyi).
+  - Şeffaf arka planlı PNG en iyisi; düz tek renk arka plan da olur.
+  - Yazı, çerçeve, gölge, sahne yok.
+
+Var olan bir karaktere parça eklemek ya da değiştirmek için kartındaki
+"Düzenle"ye bas. Aynı kutular, karakterde olan parçalar dolu olarak açılır;
+boş kutulara ekle, dolu olanları "Değiştir" ya da "Kaldır", sonra
+"Değişiklikleri kaydet". Sadece değişen parçalar işlenir. Düz poz
+düzenlerken değiştirilemez. Önceki hâl characters\.cop\<ad>_onceki
+klasörüne yedeklenir.
+
+Dosya adları düzenli hazır bir paketin varsa kutuların altındaki
+"Klasörü toptan yükle" ile eski yöntemle de ekleyebilirsin.
+Ayrıntı: characters\KARAKTER_EKLEME.txt
+
+
+5) FIRLATMA
+-----------
+Yayın Paneli → Fırlatma. İzleyiciler sohbete "!fırlat domates" yazınca
+nesne karaktere uçar; karakter çarptığı yöne sarsılır ve o nesneye
+bağladığın mimiği yapar. Nesne adı yazılmazsa rastgele biri gelir.
+- Hazır nesneler: Kalp, Domates, Yıldız, Çiçek, Kek, Terlik.
+- "Emoji ile nesne ekle" ya da "Kendi görselini ekle" (kare, şeffaf PNG,
+  256 px civarı). Kutudaki emojiye tıklayıp başka emoji yazabilirsin
+  (Windows'ta Win + . emoji panelini açar).
+- Komut, genel ve kişi başına bekleme, boyut, sarsılma ayarlanabilir.
+- Olaylara tepkiler tablosundaki "Fırlatma" sütunuyla takip, abone,
+  hediye, Kicks ve host olaylarında nesne yağmuru yapabilirsin ("Adet").
+- Kısayol: nesne kartındaki "Kısayol" ya da Hareketler → "Kısayol ekle"
+  → Fırlatma. Stream Deck adresi:
+    http://localhost:7799/api/do?kind=throw&id=domates
+    http://localhost:7799/api/do?kind=rain&id=*      (yağmur)
+
+
+6) KICK
+-------
+Yayın Paneli → kanal adını yaz → Bağlan. Kick numarayı vermezse ekrandaki
+üç adımla elle yapıştırırsın. Bağlantı durumu üstteki "Kick" etiketinde de
+görünür.
+
+
+7) PAYLAŞMAK
+------------
+Karakter kartındaki "Paylaş" → .mimic dosyası iner. Arkadaşın bu dosyayı
+panele sürükler ya da "Karakter → .mimic dosyası ekle" ile seçer.
+
+
+8) GÜNCELLEME VE UYARILAR
+-------------------------
+- Ayarlar → Güncellemeler: yeni sürüm çıkınca üstte "Güncelleme var"
+  yazar. "Güncelle ve yeniden başlat" yeni sürümü indirir, doğrular, programı
+  birkaç saniyeliğine kapatıp yeni sürümle açar. Ayarların ve karakterlerin
+  silinmez. Yayın sırasında güncelleme önerilmez.
+- Kick bağlantısı bozulursa (Kick altyapısını değiştirirse, kanal numarası
+  yanlışsa ya da internet yoksa) panelin en üstünde nedeniyle birlikte uyarı
+  çıkar. Karakter ve mikrofon çalışmaya devam eder, sadece Kick tepkileri
+  durur; uygulama kendisi yeniden dener.
+- Güvenlik: program yalnızca bu bilgisayardan ve kendi sayfalarından gelen
+  istekleri kabul eder. Başka web siteleri arka planda karakterine ya da
+  dosyalarına erişemez.
+
+
+9) SORUN GİDERME
+----------------
+- "Mikrofon hatası" → OBS'i parametreli kısayoldan açtığından emin ol.
+  Olmazsa Ayarlar → Mikrofon → "Bu pencereden dinle" (panel açık kalmalı).
+- "OBS bağlı değil" → tarayıcı kaynağının adresini kontrol et, kaynağı
+  yenile.
+- "Kick hatası" → Yayın Panelindeki mesajı oku; uygulama kendisi yeniden
+  dener. Ayrıntı mimic.log dosyasında.
+- Silinen karakterler characters\.cop klasörüne taşınır; geri almak için
+  klasörü characters içine geri taşı.
+- Kendi fırlatma görsellerin throws klasöründe durur.
