@@ -1,0 +1,22 @@
+# Derleme çıktıları
+build/
+release/
+dist/
+*.exe
+server/mimic-linux
+
+# Kişisel veriler: karakterler, ayarlar, kayıtlar (asla yükleme)
+characters/
+server/characters/
+settings.json
+settings.json.tmp
+*.log
+throws/
+
+# Geçici dosyalar
+server/defaultchars/
+.duzenle_*/
+.yukleniyor_*/
+.DS_Store
+Thumbs.db
+desktop.ini
